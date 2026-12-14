@@ -48,6 +48,7 @@ export default function DashboardPage() {
     resumes,
     hydrated,
     status,
+    user,
     createResume,
     updateResume,
     deleteResume,
@@ -127,7 +128,7 @@ export default function DashboardPage() {
             <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
               {resumes.length === 0
                 ? "Nothing here yet. Create your first resume — it saves automatically."
-                : `${resumes.length} resume${resumes.length === 1 ? "" : "s"} saved in this browser. Nothing is uploaded anywhere.`}
+                : `${resumes.length} resume${resumes.length === 1 ? "" : "s"} ${user ? "saved to your account" : "saved in this browser. Nothing is uploaded anywhere"}.`}
             </p>
           </div>
 
@@ -173,8 +174,10 @@ export default function DashboardPage() {
             {status === "saving"
               ? "Autosaving…"
               : status === "error"
-                ? "Storage full — export a JSON backup"
-                : "Autosaved to this device"}
+                ? "Could not save — export a JSON backup"
+                : user
+                  ? "Autosaved to your account"
+                  : "Autosaved to this device"}
           </p>
           {note && (
             <span className="rounded-full bg-blue-soft px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-blue-deep">

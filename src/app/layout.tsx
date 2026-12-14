@@ -6,7 +6,7 @@ import { ResumeProvider } from "@/lib/store";
 export const metadata: Metadata = {
   title: "RESUMIFY — Build a Resume That Gets You Noticed",
   description:
-    "Free, no-signup resume builder. Eight professional templates, live A4 preview, ATS-friendly layouts and high-quality PDF downloads. Your data never leaves your browser.",
+    "Free resume builder. Eight professional templates, live A4 preview, ATS-friendly layouts and high-quality PDF downloads. No account needed; sign in to save your resumes online.",
 };
 
 const FONT_HREF =

@@ -137,9 +137,9 @@ const FEATURES = [
 
 const WHY = [
   { icon: Check, t: "100% free", d: "Every template, every section, every export." },
-  { icon: MousePointerClick, t: "No registration", d: "Open the editor and start typing." },
+  { icon: MousePointerClick, t: "Account optional", d: "Start typing now; sign in only to save online." },
   { icon: Layers, t: "No watermarks", d: "The PDF is yours, unbranded." },
-  { icon: Lock, t: "Privacy-focused", d: "Nothing is uploaded. Ever." },
+  { icon: Lock, t: "Privacy-focused", d: "Local by default. Uploaded only if you sign in." },
   { icon: Sparkles, t: "Beginner-friendly", d: "Real sample content to learn from." },
 ];
 
@@ -150,7 +150,7 @@ const FAQ = [
   },
   {
     q: "Do I need to create an account?",
-    a: "No. Resumify runs entirely in your browser. Your resumes are written to this device's local storage the moment you stop typing, and they reappear the next time you open the editor.",
+    a: "No. Without an account, Resumify works in your browser and saves your resumes to this device's local storage the moment you stop typing. Create a free account if you want to open them on other devices.",
   },
   {
     q: "Will my resume pass an ATS scan?",
@@ -162,7 +162,7 @@ const FAQ = [
   },
   {
     q: "Where is my data stored?",
-    a: "In your browser's local storage on this device only. Nothing is sent to a server. Use Export JSON in the dashboard to keep a backup you can move between machines, then Import it anywhere.",
+    a: "Without an account: in your browser's local storage on this device only, and nothing is sent to a server. With an account: in our database, tied to your login. Either way you can use Export JSON in the dashboard to keep a backup.",
   },
   {
     q: "Can I edit a resume after I download it?",
@@ -214,7 +214,7 @@ export default function LandingPage() {
             >
               <span className="text-reg">00</span>
               <span className="h-px w-8 bg-line" />
-              <span>Free resume builder · no signup · no watermark</span>
+              <span>Free resume builder · account optional · no watermark</span>
             </motion.p>
 
             <motion.h1

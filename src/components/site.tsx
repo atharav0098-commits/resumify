@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { useResumes } from "@/lib/store";
 
 export function Logo({ size = 26 }: { size?: number }) {
   return (
@@ -60,6 +61,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const { user, authReady, signOut } = useResumes();
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -112,6 +114,24 @@ export function Navbar() {
           >
             My Resumes
           </Link>
+          {authReady &&
+            (user ? (
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                title={user.email}
+                className="hidden text-[13.5px] font-medium text-muted transition-colors hover:text-ink sm:block"
+              >
+                Log out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="hidden text-[13.5px] font-medium text-muted transition-colors hover:text-ink sm:block"
+              >
+                Log in
+              </Link>
+            ))}
           <Link
             href="/editor"
             className="hidden items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white transition-transform hover:-translate-y-px sm:inline-flex"
@@ -149,6 +169,23 @@ export function Navbar() {
             >
               My Resumes
             </Link>
+            {authReady &&
+              (user ? (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="border-b border-line py-3 text-left text-[15px] font-medium text-ink"
+                >
+                  Log out ({user.email})
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="border-b border-line py-3 text-[15px] font-medium text-ink"
+                >
+                  Log in / Sign up
+                </Link>
+              ))}
             <Link
               href="/editor"
               className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[14px] font-semibold text-white"
@@ -187,9 +224,9 @@ export function Footer() {
       title: "Promise",
       links: [
         { label: "100% free forever", href: "/#why" },
-        { label: "No registration", href: "/#why" },
+        { label: "Account optional", href: "/#why" },
         { label: "No watermarks", href: "/#why" },
-        { label: "Data stays local", href: "/#why" },
+        { label: "Local by default", href: "/#why" },
       ],
     },
   ];
@@ -201,8 +238,8 @@ export function Footer() {
           <div>
             <Wordmark />
             <p className="mt-4 max-w-[30ch] text-[14px] leading-relaxed text-muted">
-              A free professional resume builder that runs entirely in your browser.
-              Nothing is uploaded, nothing is sold, nothing is watermarked.
+              A free professional resume builder. Works in your browser with no account; sign in
+              only if you want your resumes saved online. Nothing is sold or watermarked.
             </p>
             <p className="eyebrow mt-5">JOB TICKET · NO. 001 · FREE FOREVER</p>
           </div>

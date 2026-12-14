@@ -107,12 +107,26 @@ function reducer(state: State, action: Action): State {
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
+export interface AuthUser {
+  id: string;
+  email: string;
+}
+
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
 interface Store {
   resumes: Resume[];
   activeId: string | null;
   active: Resume | null;
   hydrated: boolean;
   status: SaveStatus;
+  /** Signed-in account, or null when using the app locally. */
+  user: AuthUser | null;
+  /** True once we know whether the visitor is signed in. */
+  authReady: boolean;
+  /** Re-check the session and pull the account's resumes (call after login/signup). */
+  refreshAuth: () => Promise<void>;
+  signOut: () => Promise<void>;
   createResume: (name?: string, templateId?: string) => Resume;
   updateResume: (id: string, patch: Partial<Resume>) => void;
   deleteResume: (id: string) => void;
@@ -127,6 +141,37 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  // "loading" blocks saving so we never overwrite the account with local data.
+  const [cloud, setCloud] = useState<"off" | "loading" | "ready">("off");
+
+  const refreshAuth = useCallback(async () => {
+    try {
+      const me = (await fetch("/api/auth/me").then((r) => r.json())) as { user: AuthUser | null };
+      if (!me.user) {
+        setUser(null);
+        setCloud("off");
+        return;
+      }
+      setUser(me.user);
+      setCloud("loading");
+      const res = await fetch("/api/resumes");
+      if (!res.ok) throw new Error("load failed");
+      const body = (await res.json()) as { resumes?: unknown[] };
+      const list = (Array.isArray(body.resumes) ? body.resumes : [])
+        .map(normalize)
+        .filter(Boolean) as Resume[];
+      // Empty account: keep what is on screen; the save effect uploads it.
+      if (list.length) dispatch({ type: "hydrate", resumes: list, activeId: list[0].id });
+      setCloud("ready");
+    } catch {
+      setCloud("off"); // fall back to local storage
+    } finally {
+      setAuthReady(true);
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -137,34 +182,68 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
           .map(normalize)
           .filter(Boolean) as Resume[];
         dispatch({ type: "hydrate", resumes, activeId: parsed.activeId ?? resumes[0]?.id ?? null });
-        return;
+      } else {
+        const first = sampleResume();
+        dispatch({ type: "hydrate", resumes: [first], activeId: first.id });
       }
     } catch {
       /* corrupted storage — start clean */
+      const first = sampleResume();
+      dispatch({ type: "hydrate", resumes: [first], activeId: first.id });
     }
-    const first = sampleResume();
-    dispatch({ type: "hydrate", resumes: [first], activeId: first.id });
-  }, []);
+    queueMicrotask(() => void refreshAuth());
+  }, [refreshAuth]);
 
   useEffect(() => {
     if (!state.hydrated) return;
+    if (user && cloud === "loading") return; // wait for the account's data
     queueMicrotask(() => setStatus("saving"));
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      try {
-        localStorage.setItem(
-          KEY,
-          JSON.stringify({ resumes: state.resumes, activeId: state.activeId, v: 1 }),
-        );
-        setStatus("saved");
-      } catch {
-        setStatus("error");
-      }
-    }, 450);
+    const toCloud = !!user && cloud === "ready";
+    timer.current = setTimeout(
+      () => {
+        if (toCloud) {
+          const body = JSON.stringify({ resumes: state.resumes });
+          // Chain writes so an older save can never land after a newer one.
+          writes.current = writes.current.then(() =>
+            fetch("/api/resumes", { method: "PUT", headers: JSON_HEADERS, body })
+              .then((r) => setStatus(r.ok ? "saved" : "error"))
+              .catch(() => setStatus("error")),
+          );
+          return;
+        }
+        try {
+          localStorage.setItem(
+            KEY,
+            JSON.stringify({ resumes: state.resumes, activeId: state.activeId, v: 1 }),
+          );
+          setStatus("saved");
+        } catch {
+          setStatus("error");
+        }
+      },
+      toCloud ? 800 : 450,
+    );
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [state.resumes, state.activeId, state.hydrated]);
+  }, [state.resumes, state.activeId, state.hydrated, user, cloud]);
+
+  const signOut = useCallback(async () => {
+    await writes.current; // let any pending save finish first
+    await fetch("/api/auth/logout", { method: "POST", headers: JSON_HEADERS, body: "{}" }).catch(
+      () => {},
+    );
+    try {
+      localStorage.removeItem(KEY); // don't leave the account's data on a shared device
+    } catch {
+      /* ignore */
+    }
+    setUser(null);
+    setCloud("off");
+    const first = sampleResume();
+    dispatch({ type: "hydrate", resumes: [first], activeId: first.id });
+  }, []);
 
   const createResume = useCallback((name?: string, templateId?: string) => {
     const r = emptyResume(name || "Untitled Resume", templateId || "modern");
@@ -187,6 +266,10 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     active,
     hydrated: state.hydrated,
     status,
+    user,
+    authReady,
+    refreshAuth,
+    signOut,
     createResume,
     updateResume,
     deleteResume: (id) => dispatch({ type: "remove", id }),

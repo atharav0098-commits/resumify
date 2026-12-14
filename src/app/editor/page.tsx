@@ -136,7 +136,7 @@ export default function EditorPage() {
   const statusLabel = useMemo(() => {
     if (status === "saving") return "Saving…";
     if (status === "saved") return "All changes saved";
-    if (status === "error") return "Storage full";
+    if (status === "error") return "Couldn't save";
     return "Ready";
   }, [status]);
 
